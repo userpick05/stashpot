@@ -1,5 +1,5 @@
 {
-  "version": "1.18.0",
-  "apkUrl": "https://github.com/userpick05/stashpot/releases/download/v1.18.0/stashpot-1.18.0.apk",
-  "notes": "New: an Archive list - keep items you're out of without deleting them (archive from the item menu; find them under the archive icon at the top of the Stash List, and as 'Add from archive' on the shopping list; buying one brings it back in stock). You can now also type your own units, like 'dozen'. Searching the Stash List for something you don't have offers an 'Add it' button with the name filled in, moving an item to the shopping list no longer caps at how many you have, and tapping a quantity field now selects it so typing replaces the number."
+  "version": "1.19.0",
+  "apkUrl": "https://github.com/userpick05/stashpot/releases/download/v1.19.0/stashpot-1.19.0.apk",
+  "notes": "Running low? now opens the Add card with everything filled in, so you can check the store, unit, type and amount before it goes on the list. It also searches your shopping list: items already on it show first (tap to edit instead of adding a second), and Stash items already on the list wear an 'On list' badge. Fruit and Vegetable are now one food type, Produce - existing items switch over automatically."
 }
