@@ -4,8 +4,8 @@ import '../../models/inventory_item.dart';
 /// Localized label for a category. The enum's `.name` remains the value stored
 /// in Firestore — only the display text changes.
 String categoryLabelOf(AppLocalizations l, ItemCategory c) => switch (c) {
-      ItemCategory.fruit => l.categoryFruit,
-      ItemCategory.vegetable => l.categoryVegetable,
+      // Merged into Produce — never shown as separate types any more.
+      ItemCategory.fruit || ItemCategory.vegetable => l.categoryProduce,
       ItemCategory.meat => l.categoryMeat,
       ItemCategory.dairy => l.categoryDairy,
       ItemCategory.bakery => l.categoryBakery,

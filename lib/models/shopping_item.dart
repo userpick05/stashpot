@@ -91,10 +91,7 @@ class ShoppingItem {
       quantity: (d['quantity'] as num?)?.toDouble() ?? 1,
       note: d['note'] as String?,
       checked: d['checked'] as bool? ?? false,
-      category: ItemCategory.values.firstWhere(
-        (c) => c.name == (d['category'] as String?),
-        orElse: () => ItemCategory.other,
-      ),
+      category: parseItemCategory(d['category'] as String?),
       customCategory: (d['customCategory'] as String?)?.trim().isNotEmpty == true
           ? (d['customCategory'] as String).trim()
           : null,
@@ -127,6 +124,25 @@ class ShoppingItem {
         'addedAt': Timestamp.fromDate(addedAt),
         'addedBy': addedBy,
       };
+
+  /// This card with no expiry date (copyWith can't clear a field to null).
+  ShoppingItem withoutExpiry() => ShoppingItem(
+        id: id,
+        name: name,
+        store: store,
+        quantity: quantity,
+        note: note,
+        checked: checked,
+        category: category,
+        customCategory: customCategory,
+        unit: unit,
+        location: location,
+        expiryDate: null,
+        imageUrl: imageUrl,
+        barcode: barcode,
+        addedAt: addedAt,
+        addedBy: addedBy,
+      );
 
   /// Build a shopping card from a pantry item — carries everything across.
   factory ShoppingItem.fromInventory(

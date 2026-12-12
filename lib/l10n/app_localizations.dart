@@ -2090,6 +2090,24 @@ abstract class AppLocalizations {
   /// **'Find an item to add to the list…'**
   String get runningLowSearchHint;
 
+  /// No description provided for @runningLowOnListSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Already on your shopping list'**
+  String get runningLowOnListSection;
+
+  /// No description provided for @runningLowPantrySection.
+  ///
+  /// In en, this message translates to:
+  /// **'In your Stash List'**
+  String get runningLowPantrySection;
+
+  /// No description provided for @runningLowOnListBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'On list'**
+  String get runningLowOnListBadge;
+
   /// No description provided for @runningLowPantryEmpty.
   ///
   /// In en, this message translates to:

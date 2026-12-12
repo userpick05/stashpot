@@ -101,14 +101,14 @@ If you cannot read a brand, give the best generic name $genericExample.
 Respond ONLY with JSON of this exact shape:
 {
   "name": specific product name including brand if visible,
-  "category": one of ["fruit","vegetable","meat","dairy","bakery","pantry","frozen","beverages","snacks","household","personalcare","other"],
+  "category": one of ["produce","meat","dairy","bakery","pantry","frozen","beverages","snacks","household","personalcare","other"],
   "details": short extra info visible on the package such as size, count, weight, variety, or flavor $detailsExample; empty string if none,
   "store": $storeRule,
   "confidence": number between 0 and 1
 }
 
 The "category" value MUST be one of the English words listed above — do not translate it.
-Category guidance: "meat" includes fish/seafood; "dairy" includes eggs; "pantry" = dry goods
+Category guidance: "produce" = fresh fruit and vegetables; "meat" includes fish/seafood; "dairy" includes eggs; "pantry" = dry goods
 (rice, pasta, flour, canned, sauces, spices); "bakery" = bread/baked goods; "household" =
 cleaning/laundry/paper goods; "personalcare" = toiletries, health, hygiene, medicine.
 If no product is visible, set "confidence" to 0 and set "name" to the exact ASCII

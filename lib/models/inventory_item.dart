@@ -15,8 +15,8 @@ const String kDefaultLocationKey = 'other';
 // stored in Firestore and must never be translated.
 
 enum ItemCategory {
-  fruit,
-  vegetable,
+  fruit, // legacy — merged into produce (1.19.0); reads back as produce
+  vegetable, // legacy — merged into produce (1.19.0); reads back as produce
   meat,
   dairy,
   bakery,
@@ -26,14 +26,31 @@ enum ItemCategory {
   snacks,
   household,
   personalCare,
-  produce, // legacy (old data) — not offered in the picker
+  produce, // fruit + vegetables (the two were merged in 1.19.0)
   other,
 }
 
-/// Categories offered when adding/editing an item (legacy "produce" excluded).
+/// Parses a stored or model-supplied category name (case-insensitive). Fruit
+/// and Vegetable were merged into Produce, so those old values read back as
+/// [ItemCategory.produce] — every screen then shows and groups them as Produce,
+/// and the item is saved as produce the next time it's edited.
+ItemCategory parseItemCategory(String? name,
+    {ItemCategory fallback = ItemCategory.other}) {
+  final n = name?.trim().toLowerCase();
+  if (n == null || n.isEmpty) return fallback;
+  if (n == 'fruit' || n == 'vegetable' || n == 'vegetables') {
+    return ItemCategory.produce;
+  }
+  for (final c in ItemCategory.values) {
+    if (c.name.toLowerCase() == n) return c;
+  }
+  return fallback;
+}
+
+/// Categories offered when adding/editing an item. Fruit and Vegetable are no
+/// longer offered — they were merged into Produce.
 const List<ItemCategory> kPickableCategories = [
-  ItemCategory.fruit,
-  ItemCategory.vegetable,
+  ItemCategory.produce,
   ItemCategory.meat,
   ItemCategory.dairy,
   ItemCategory.bakery,
@@ -102,10 +119,7 @@ class InventoryItem {
       name: d['name'] as String,
       barcode: d['barcode'] as String?,
       imageUrl: d['imageUrl'] as String?,
-      category: ItemCategory.values.firstWhere(
-        (c) => c.name == (d['category'] as String?),
-        orElse: () => ItemCategory.other,
-      ),
+      category: parseItemCategory(d['category'] as String?),
       customCategory: (d['customCategory'] as String?)?.trim().isNotEmpty == true
           ? (d['customCategory'] as String).trim()
           : null,

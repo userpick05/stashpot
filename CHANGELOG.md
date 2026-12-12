@@ -3,6 +3,21 @@
 All notable changes to Stashpot. Versions track `kAppVersion` in
 `lib/core/app_version.dart`.
 
+## v1.19.0
+
+### Changed
+- **"Running low?" now opens the Add card, filled in.** Picking a Stash List
+  item (or typing something new) opens the same Add sheet the shopping list
+  uses, with everything prefilled, so you can check the store, unit, food type
+  and amount before it goes on the list.
+- **"Running low?" searches your shopping list too.** Matches already on the
+  list appear first under **Already on your shopping list** (tap one to edit
+  it), and Stash List items that are already on the list wear an **On list**
+  badge, so you see duplicates before adding, not after.
+- **Fruit and Vegetable are now one food type: Produce.** Existing fruit and
+  vegetable items show and group as Produce automatically; name auto-detect
+  and photo identify pick Produce too.
+
 ## v1.18.0
 
 ### Added

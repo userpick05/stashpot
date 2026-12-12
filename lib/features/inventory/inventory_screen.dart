@@ -60,6 +60,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       return i.name.toLowerCase().contains(q) ||
           locationLabelOf(l, i.location).toLowerCase().contains(q) ||
           categoryDisplay(l, i.category, i.customCategory).toLowerCase().contains(q) ||
+          // Produce used to be two types; "fruit"/"vegetable" still find it.
+          (i.category == ItemCategory.produce &&
+              (i.customCategory ?? '').trim().isEmpty &&
+              (l.categoryFruit.toLowerCase().contains(q) ||
+                  l.categoryVegetable.toLowerCase().contains(q))) ||
           (i.store?.toLowerCase().contains(q) ?? false);
     }).toList();
   }
@@ -120,7 +125,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       // enum, so an item with customCategory lands only in its custom group.
       bool isCustom(InventoryItem i) =>
           i.customCategory != null && i.customCategory!.trim().isNotEmpty;
-      for (final cat in [...kPickableCategories, ItemCategory.produce]) {
+      for (final cat in kPickableCategories) {
         final group = items
             .where((i) => !isCustom(i) && i.category == cat)
             .toList()

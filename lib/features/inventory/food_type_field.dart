@@ -99,9 +99,7 @@ class FoodTypeField extends StatelessWidget {
         } else if (v.startsWith('custom:')) {
           onCustom(v.substring('custom:'.length));
         } else {
-          final c = ItemCategory.values.firstWhere((e) => e.name == v,
-              orElse: () => ItemCategory.other);
-          onBuiltin(c);
+          onBuiltin(parseItemCategory(v));
         }
       },
     );

@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/providers/auth_providers.dart';
 import '../../core/providers/inventory_providers.dart';
 import '../../core/providers/scanning_providers.dart';
+import '../../core/utils/category_guess.dart';
 import '../../core/utils/category_icons.dart';
 import '../../core/utils/labels.dart';
 import '../../core/utils/pantry_match.dart';
@@ -15,11 +16,21 @@ import '../inventory/unit_field.dart';
 import '../../models/inventory_item.dart';
 import '../../models/shopping_item.dart';
 
-/// Bottom sheet for adding or editing a shopping-list item.
+/// Bottom sheet for adding or editing a shopping-list item. Pops with the
+/// saved [ShoppingItem] (or nothing if dismissed).
 class AddShoppingItemSheet extends ConsumerStatefulWidget {
   /// When non-null, edits this existing item instead of adding a new one.
   final ShoppingItem? existing;
-  const AddShoppingItemSheet({super.key, this.existing});
+
+  /// Starts a NEW card with these fields filled in (e.g. a pantry item picked
+  /// from "Running low?"), so it can be checked and tweaked before adding.
+  final ShoppingItem? prefill;
+
+  /// Starts a new card with just this name typed in (food type guessed).
+  final String? initialName;
+
+  const AddShoppingItemSheet(
+      {super.key, this.existing, this.prefill, this.initialName});
 
   @override
   ConsumerState<AddShoppingItemSheet> createState() =>
@@ -42,6 +53,14 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
   DateTime? _expiryDate;
 
   bool get _isEditing => widget.existing != null;
+  bool get _isPrefilled => widget.prefill != null;
+
+  /// True while the name still matches the prefilled pantry item's — so its
+  /// photo/barcode still belong to it, and it needs no "already have this?".
+  bool get _nameIsPrefill =>
+      widget.prefill != null &&
+      _nameCtrl.text.trim().toLowerCase() ==
+          widget.prefill!.name.trim().toLowerCase();
 
   // Snap a photo and let Gemini identify the item, prefilling the fields — the
   // same flow the pantry add screen uses.
@@ -135,7 +154,7 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
   @override
   void initState() {
     super.initState();
-    final e = widget.existing;
+    final e = widget.existing ?? widget.prefill;
     if (e != null) {
       _nameCtrl.text = e.name;
       _storeCtrl.text = e.store ?? '';
@@ -146,6 +165,10 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
       _unit = e.unit; // any unit, including a household custom one
       _location = e.location;
       _expiryDate = e.expiryDate;
+    } else if ((widget.initialName ?? '').trim().isNotEmpty) {
+      final name = widget.initialName!.trim();
+      _nameCtrl.text = name;
+      _category = guessCategory(name) ?? ItemCategory.other;
     }
   }
 
@@ -181,10 +204,16 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
   }
 
   Future<void> _pickExpiry() async {
+    final firstDate = DateTime.now().subtract(const Duration(days: 1));
+    // A card can carry a date that's already past; the picker asserts if it
+    // opens before firstDate, so start it from today in that case.
+    final current = _expiryDate;
     final picked = await showDatePicker(
       context: context,
-      initialDate: _expiryDate ?? DateTime.now().add(const Duration(days: 7)),
-      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      initialDate: current == null
+          ? DateTime.now().add(const Duration(days: 7))
+          : (current.isBefore(firstDate) ? DateTime.now() : current),
+      firstDate: firstDate,
       lastDate: DateTime.now().add(const Duration(days: 3650)),
     );
     if (picked != null) setState(() => _expiryDate = picked);
@@ -252,7 +281,9 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
   /// - proceed=true, useName='X' → add the existing pantry item 'X' instead
   Future<({bool proceed, String? useName})> _confirmNotAlreadyStocked(
       String name) async {
-    if (_isEditing) return (proceed: true, useName: null);
+    // Not for edits, and not for a pantry item picked on purpose (it's
+    // obviously "already in the pantry" — that's why it's running low).
+    if (_isEditing || _nameIsPrefill) return (proceed: true, useName: null);
     final pantry = ref.read(inventoryProvider).valueOrNull ?? const [];
     final match = PantryMatch.overlap(name, [for (final i in pantry) i.name]);
     if (match.strong.isEmpty && match.similar.isEmpty) {
@@ -383,14 +414,10 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
     final hid = ref.read(householdIdProvider);
     final uid = ref.read(authStateProvider).valueOrNull?.uid;
     if (hid == null || uid == null) return;
-    await ref.read(firestoreServiceProvider).addShoppingItem(
-          hid,
-          ShoppingItem.fromInventory(picked,
-              id: const Uuid().v4(),
-              quantity: _quantity.toDouble(),
-              addedBy: uid),
-        );
-    if (mounted) Navigator.pop(context);
+    final fromArchive = ShoppingItem.fromInventory(picked,
+        id: const Uuid().v4(), quantity: _quantity.toDouble(), addedBy: uid);
+    await ref.read(firestoreServiceProvider).addShoppingItem(hid, fromArchive);
+    if (mounted) Navigator.pop(context, fromArchive);
   }
 
   Future<void> _add() async {
@@ -422,14 +449,12 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
           }
         }
         if (picked != null) {
-          await svc.addShoppingItem(
-            householdId,
-            ShoppingItem.fromInventory(picked,
-                id: const Uuid().v4(),
-                quantity: _quantity.toDouble(),
-                addedBy: uid),
-          );
-          if (mounted) Navigator.pop(context);
+          final fromPantry = ShoppingItem.fromInventory(picked,
+              id: const Uuid().v4(),
+              quantity: _quantity.toDouble(),
+              addedBy: uid);
+          await svc.addShoppingItem(householdId, fromPantry);
+          if (mounted) Navigator.pop(context, fromPantry);
           return;
         }
         // Fall through to the typed path if the item vanished.
@@ -462,9 +487,10 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
         unit: unit,
         location: _location,
         expiryDate: _expiryDate,
-        // Not editable here yet, but carried so an edit never drops them.
-        imageUrl: e?.imageUrl,
-        barcode: e?.barcode,
+        // Not editable here yet, but carried so an edit never drops them —
+        // and a prefilled pantry card keeps its photo/barcode unless renamed.
+        imageUrl: e?.imageUrl ?? (_nameIsPrefill ? widget.prefill!.imageUrl : null),
+        barcode: e?.barcode ?? (_nameIsPrefill ? widget.prefill!.barcode : null),
         addedAt: e?.addedAt ?? DateTime.now(),
         addedBy: e?.addedBy ?? uid,
       );
@@ -473,7 +499,7 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
       } else {
         await svc.addShoppingItem(householdId, item);
       }
-      if (mounted) Navigator.pop(context);
+      if (mounted) Navigator.pop(context, item);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -499,7 +525,7 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
           const SizedBox(height: 16),
           TextField(
             controller: _nameCtrl,
-            autofocus: !_isEditing,
+            autofocus: !_isEditing && !_isPrefilled,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
               labelText: l.shoppingItemLabel,
@@ -507,7 +533,7 @@ class _AddShoppingItemSheetState extends ConsumerState<AddShoppingItemSheet> {
             ),
             onSubmitted: (_) => _add(),
           ),
-          if (!_isEditing) ...[
+          if (!_isEditing && !_isPrefilled) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _identifying ? null : _identifyByPhoto,

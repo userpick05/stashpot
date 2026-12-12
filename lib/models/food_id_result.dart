@@ -32,10 +32,6 @@ class FoodIdResult {
   }
 
   static ItemCategory _categoryFromName(String? name) {
-    final target = name?.toLowerCase().trim();
-    return ItemCategory.values.firstWhere(
-      (c) => c.name.toLowerCase() == target,
-      orElse: () => ItemCategory.other,
-    );
+    return parseItemCategory(name);
   }
 }
