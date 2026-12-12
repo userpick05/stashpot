@@ -1172,6 +1172,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get runningLowSearchHint => '搜尋要加入清單的項目…';
 
   @override
+  String get runningLowOnListSection => '已在購物清單中';
+
+  @override
+  String get runningLowPantrySection => '庫存清單中';
+
+  @override
+  String get runningLowOnListBadge => '已在清單';
+
+  @override
   String get runningLowPantryEmpty => '你的庫存清單是空的';
 
   @override

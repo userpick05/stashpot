@@ -9,9 +9,10 @@ import '../../core/providers/planner_providers.dart';
 import '../../core/providers/recipe_providers.dart';
 import '../../core/update/update_service.dart';
 import '../../core/update/update_sheet.dart';
-import '../../core/utils/shopping_actions.dart';
 import '../../core/widgets/invite_code_sheet.dart';
 import '../../models/planned_meal.dart';
+import '../../models/shopping_item.dart';
+import '../shopping/add_shopping_item_sheet.dart';
 import '../recipes/recipe_detail_screen.dart';
 import 'running_low_sheet.dart';
 import '../../models/scanned_item.dart';
@@ -37,19 +38,59 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (info != null && mounted) showUpdateSheet(context, info);
   }
 
-  // Open the "running low?" picker, then add the chosen item (or free-text
-  // name, if nothing in the pantry matched) to the shopping list AFTER the
-  // sheet has fully closed (so the snackbar isn't shown mid route-transition,
-  // which would leave it stuck on screen). Checks for a shopping-list
-  // duplicate first and asks whether to skip or add anyway.
+  // Open the "running low?" picker. Once it has fully closed, open the same
+  // Add sheet the shopping list uses — prefilled from the picked pantry item or
+  // typed name — so the card can be checked and tweaked before it's added. A
+  // card that's already on the list opens for editing instead of duplicating.
   Future<void> _openRunningLow() async {
     final pick = await showRunningLowSheet(context);
     if (pick == null || !mounted) return;
-    if (pick.item != null) {
-      await sendItemToShopping(context, ref, pick.item!, confirmIfDuplicate: true);
-    } else if (pick.newName != null) {
-      await addNameToShopping(context, ref, pick.newName!, confirmIfDuplicate: true);
-    }
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final uid = ref.read(authStateProvider).valueOrNull?.uid ?? '';
+    final saved = await showModalBottomSheet<ShoppingItem>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => AddShoppingItemSheet(
+        existing: pick.onList,
+        prefill: pick.item == null
+            ? null
+            // Expiry isn't carried: this is a NEW purchase, and the old
+            // stock's date would land in the pantry already expired.
+            : ShoppingItem.fromInventory(pick.item!,
+                    id: '', quantity: pick.item!.quantity, addedBy: uid)
+                .withoutExpiry(),
+        initialName: pick.newName,
+      ),
+    );
+    if (saved == null || pick.onList != null || !mounted) return;
+    _showAddedSnack(saved);
+  }
+
+  // "Added X" with Undo — shown on the next frame with a backstop close, since a
+  // snackbar shown mid route-transition can otherwise stick on screen.
+  void _showAddedSnack(ShoppingItem saved) {
+    final hid = ref.read(householdIdProvider);
+    if (hid == null) return;
+    final svc = ref.read(firestoreServiceProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final l = AppLocalizations.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      messenger.hideCurrentSnackBar();
+      final controller = messenger.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 4),
+          content: Text(l.shoppingAddedToList(saved.name)),
+          action: SnackBarAction(
+            label: l.commonUndo,
+            onPressed: () => svc.deleteShoppingItem(hid, saved.id),
+          ),
+        ),
+      );
+      Future.delayed(
+          const Duration(seconds: 4, milliseconds: 300), controller.close);
+    });
   }
 
   String _greeting(AppLocalizations l) {

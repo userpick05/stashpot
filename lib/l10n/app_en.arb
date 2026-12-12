@@ -738,6 +738,9 @@
   },
   "runningLowTitle": "Running low?",
   "runningLowSearchHint": "Find an item to add to the list…",
+  "runningLowOnListSection": "Already on your shopping list",
+  "runningLowPantrySection": "In your Stash List",
+  "runningLowOnListBadge": "On list",
   "runningLowPantryEmpty": "Your Stash List is empty",
   "runningLowAddToList": "Add \"{name}\" to shopping list",
   "@runningLowAddToList": {

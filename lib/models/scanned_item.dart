@@ -129,11 +129,7 @@ class ScannedItem {
   }
 
   static ItemCategory _categoryFrom(dynamic v) {
-    final target = v?.toString().toLowerCase().trim();
-    return ItemCategory.values.firstWhere(
-      (c) => c.name.toLowerCase() == target,
-      orElse: () => ItemCategory.other,
-    );
+    return parseItemCategory(v?.toString());
   }
 }
 

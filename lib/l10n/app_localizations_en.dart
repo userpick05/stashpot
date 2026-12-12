@@ -1206,6 +1206,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get runningLowSearchHint => 'Find an item to add to the list…';
 
   @override
+  String get runningLowOnListSection => 'Already on your shopping list';
+
+  @override
+  String get runningLowPantrySection => 'In your Stash List';
+
+  @override
+  String get runningLowOnListBadge => 'On list';
+
+  @override
   String get runningLowPantryEmpty => 'Your Stash List is empty';
 
   @override

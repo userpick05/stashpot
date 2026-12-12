@@ -21,12 +21,12 @@ ItemCategory? guessCategory(String name) {
   }
   if (has(['蘋果', '香蕉', '柳橙', '橘子', '葡萄', '莓', '草莓', '瓜', '芒果',
       '桃', '梨', '檸檬', '萊姆', '酪梨', '水果', '奇異果', '鳳梨'])) {
-    return ItemCategory.fruit;
+    return ItemCategory.produce;
   }
   if (has(['生菜', '番茄', '洋蔥', '馬鈴薯', '紅蘿蔔', '菠菜', '辣椒', '青椒',
       '花椰菜', '小黃瓜', '芹菜', '大蒜', '高麗菜', '豆芽', '蔬菜', '青菜',
       '櫛瓜', '菇', '白菜', '蔥'])) {
-    return ItemCategory.vegetable;
+    return ItemCategory.produce;
   }
   if (has(['麵包', '貝果', '餐包', '瑪芬', '可頌', '蛋糕', '糕點', '甜甜圈',
       '吐司', '饅頭'])) {
@@ -63,12 +63,12 @@ ItemCategory? guessCategory(String name) {
   }
   if (has(['apple', 'banana', 'orange', 'grape', 'berry', 'strawberr', 'melon',
       'mango', 'peach', 'pear', 'lemon', 'lime', 'avocado', 'fruit', 'kiwi'])) {
-    return ItemCategory.fruit;
+    return ItemCategory.produce;
   }
   if (has(['lettuce', 'tomato', 'onion', 'potato', 'carrot', 'spinach', 'pepper',
       'broccoli', 'cucumber', 'celery', 'garlic', 'kale', 'cabbage', 'bean sprout',
       'vegetable', 'veggie', 'zucchini', 'mushroom'])) {
-    return ItemCategory.vegetable;
+    return ItemCategory.produce;
   }
   if (has(['bread', 'bagel', 'bun', 'roll', 'muffin', 'croissant', 'tortilla',
       'cake', 'pastry', 'donut', 'baguette'])) {

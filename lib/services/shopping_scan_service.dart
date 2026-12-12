@@ -25,8 +25,8 @@ class ShoppingScanService {
   static const maxImages = 5;
 
   // kPickableCategories, not ItemCategory.values: the latter still carries the
-  // legacy `produce` value that the category picker deliberately hides, so
-  // offering it would import items into a category the user can't select.
+  // legacy `fruit`/`vegetable` values (merged into produce) that the picker
+  // no longer offers.
   static final _categories =
       kPickableCategories.map((c) => c.name).join(', ');
 
